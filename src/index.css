@@ -1,0 +1,249 @@
+@import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-bg-deep: var(--theme-bg-deep);
+  --color-bg-panel: var(--theme-bg-panel);
+  --color-bg-panel2: var(--theme-bg-panel2);
+  --color-border-panel: var(--theme-border-panel);
+  --color-ink: var(--theme-ink);
+  --color-parchment: var(--theme-parchment);
+  --color-gold: var(--theme-gold);
+  --color-gold-bright: var(--theme-gold-bright);
+  --color-rubric: var(--theme-rubric);
+  --color-muted-blue: var(--theme-muted-blue);
+
+  --font-display: 'Aref Ruqaa', serif;
+  --font-body: 'Cairo', sans-serif;
+  --font-ui: 'IBM Plex Sans Arabic', sans-serif;
+}
+
+@layer base {
+  :root {
+    /* Default: Dark Cosmic */
+    --theme-bg-deep: #0B1220;
+    --theme-bg-panel: #121B30;
+    --theme-bg-panel2: #1A2542;
+    --theme-border-panel: #28345A;
+    --theme-ink: #241708;
+    --theme-parchment: #F1E6C8;
+    --theme-gold: #B4922E;
+    --theme-gold-bright: #E4C268;
+    --theme-rubric: #9C2B3B;
+    --theme-muted-blue: #8A97B8;
+  }
+
+  [data-theme='light'] {
+    /* Classic Parchment/Light */
+    --theme-bg-deep: #EBE5D9;
+    --theme-bg-panel: #F4EEDF;
+    --theme-bg-panel2: #FAFAF3;
+    --theme-border-panel: #D1C5AD;
+    --theme-ink: #F9F5EC;
+    --theme-parchment: #2B231A;
+    --theme-gold: #91711A;
+    --theme-gold-bright: #B58A1B;
+    --theme-rubric: #992434;
+    --theme-muted-blue: #5C677D;
+  }
+
+  [data-theme='desert'] {
+    /* Warm Desert / Sepia */
+    --theme-bg-deep: #2A1F18;
+    --theme-bg-panel: #3D2D23;
+    --theme-bg-panel2: #4F3C2F;
+    --theme-border-panel: #6B513C;
+    --theme-ink: #3B2111;
+    --theme-parchment: #E6D0B3;
+    --theme-gold: #D68F3A;
+    --theme-gold-bright: #F5A947;
+    --theme-rubric: #C73E3E;
+    --theme-muted-blue: #A89582;
+  }
+
+  [data-theme='emerald'] {
+    /* Deep Emerald/Islamic Art */
+    --theme-bg-deep: #041B15;
+    --theme-bg-panel: #0A2F25;
+    --theme-bg-panel2: #104234;
+    --theme-border-panel: #1D6351;
+    --theme-ink: #10241E;
+    --theme-parchment: #E1EFEA;
+    --theme-gold: #C0A153;
+    --theme-gold-bright: #E8C97A;
+    --theme-rubric: #D64550;
+    --theme-muted-blue: #81A89D;
+  }
+
+  [data-theme='ocean'] {
+    /* Deep Ocean Blue */
+    --theme-bg-deep: #0B162C;
+    --theme-bg-panel: #132442;
+    --theme-bg-panel2: #1A3159;
+    --theme-border-panel: #2A487A;
+    --theme-ink: #10192A;
+    --theme-parchment: #E8F0FE;
+    --theme-gold: #54A3FF;
+    --theme-gold-bright: #82C0FF;
+    --theme-rubric: #FF6B6B;
+    --theme-muted-blue: #A2BBDF;
+  }
+  
+  [data-theme='midnight'] {
+    /* Pure Midnight / High Contrast OLED */
+    --theme-bg-deep: #000000;
+    --theme-bg-panel: #0A0A0A;
+    --theme-bg-panel2: #141414;
+    --theme-border-panel: #2A2A2A;
+    --theme-ink: #000000;
+    --theme-parchment: #F0F0F0;
+    --theme-gold: #A3A3A3;
+    --theme-gold-bright: #FFFFFF;
+    --theme-rubric: #FF3333;
+    --theme-muted-blue: #808080;
+  }
+  
+  [data-theme='sand'] {
+    /* Bright Sand/Day Mode */
+    --theme-bg-deep: #F7F5F0;
+    --theme-bg-panel: #FFFFFF;
+    --theme-bg-panel2: #F0EBE1;
+    --theme-border-panel: #E2D9C8;
+    --theme-ink: #FFFFFF;
+    --theme-parchment: #1A1814;
+    --theme-gold: #B8860B;
+    --theme-gold-bright: #D4AF37;
+    --theme-rubric: #B22222;
+    --theme-muted-blue: #6B655A;
+  }
+}
+
+
+body {
+  background-color: var(--color-bg-deep);
+  font-family: var(--font-body);
+  direction: rtl;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(180, 146, 46, 0.33); /* Gold color with opacity */
+  border-radius: 8px;
+}
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  color: var(--color-ink);
+}
+
+.markdown-body h3 {
+  font-size: 1.5rem;
+}
+
+.markdown-body p {
+  margin-bottom: 1em;
+  line-height: 1.9;
+}
+
+.markdown-body strong {
+  color: #7A5E1F;
+  font-weight: 700;
+}
+
+.markdown-body ul {
+  list-style-type: disc;
+  padding-right: 1.5rem;
+  margin-bottom: 1em;
+}
+
+.markdown-body ol {
+  list-style-type: decimal;
+  padding-right: 1.5rem;
+  margin-bottom: 1em;
+}
+
+.markdown-body li {
+  margin-bottom: 0.5em;
+}
+
+.markdown-body blockquote {
+  border-right: 3px solid var(--color-rubric);
+  padding-right: 1em;
+  margin-right: 0;
+  color: #4A3B22;
+  background-color: rgba(155, 47, 62, 0.07);
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+}
+
+.markdown-body a {
+  color: var(--color-gold-bright);
+  text-decoration: underline;
+}
+
+.assistant-markdown-body h1, .assistant-markdown-body h2, .assistant-markdown-body h3 {
+  color: var(--color-gold-bright);
+  font-family: var(--font-display);
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+}
+
+.assistant-markdown-body p {
+  margin-bottom: 0.75em;
+}
+
+.assistant-markdown-body strong {
+  color: var(--color-gold-bright);
+  font-weight: 700;
+}
+
+.assistant-markdown-body ul {
+  list-style-type: disc;
+  padding-right: 1.25rem;
+  margin-bottom: 0.75em;
+}
+
+.assistant-markdown-body ol {
+  list-style-type: decimal;
+  padding-right: 1.25rem;
+  margin-bottom: 0.75em;
+}
+
+.assistant-markdown-body a {
+  color: var(--color-gold-bright);
+  text-decoration: underline;
+}
+
+/* Custom smooth horizontal scrollbar for top header settings */
+.header-scroll-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 163, 83, 0.4) transparent;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+.header-scroll-container::-webkit-scrollbar {
+  height: 4px;
+}
+
+.header-scroll-container::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 9999px;
+}
+
+.header-scroll-container::-webkit-scrollbar-thumb {
+  background: rgba(217, 163, 83, 0.4);
+  border-radius: 9999px;
+}
+
+.header-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 163, 83, 0.8);
+}

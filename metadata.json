@@ -1,0 +1,8 @@
+{
+  "name": "Remix ميزان التاريخ  V2",
+  "description": "دعاوى شائعة عن التاريخ الإسلامي، تُوزَن مقابل ما توثّقه المصادر — بميزان علمي مدعوم بالذكاء الاصطناعي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

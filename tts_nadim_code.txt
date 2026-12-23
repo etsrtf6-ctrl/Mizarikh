@@ -1,0 +1,220 @@
+  app.post("/api/tts", async (req, res) => {
+    try {
+      const { text, ttsModel, ttsVoice, ttsStyle } = req.body;
+      if (!text || typeof text !== 'string' || !text.trim()) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      const cleanText = text
+        .replace(/[#*`_~]/g, '')
+        .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
+        .slice(0, 1000);
+
+      let requestedModel = ttsModel || "gemini-2.5-flash-tts-preview";
+      if (requestedModel === "gemini-2.5-flash-tts") {
+        requestedModel = "gemini-2.5-flash-tts-preview";
+      }
+      const voiceName = ttsVoice || "Puck";
+
+      const rawModelList = [
+        requestedModel,
+        "gemini-2.5-flash-tts-preview",
+        "gemini-2.0-flash",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash-exp",
+        "gemini-1.5-flash"
+      ];
+      const fallbackModels = Array.from(new Set(rawModelList));
+
+      console.log(`[TTS Endpoint] User requested model: "${requestedModel}". Priority model execution sequence: ${fallbackModels.join(' -> ')}`);
+
+      let promptPrefix = "اقرأ النص التالي بصوت واضح وطبيعي وقريب للحقيقة:\n\n";
+      if (ttsStyle === 'historical') {
+        promptPrefix = "اقرأ النص التالي بنبرة مؤرخ وقور ورزين، مع التشكيل الدقيق ومراعاة الترتيل والفصاحة ومخارج الحروف العربية الفصحى.\n\n";
+      }
+
+      for (const m of fallbackModels) {
+        try {
+          const modelInstance = ai.getGenerativeModel({ model: m });
+          const result = await modelInstance.generateContent({
+            contents: [{ role: 'user', parts: [{ text: promptPrefix + cleanText }] }],
+            generationConfig: {
+              responseMimeType: "audio/wav",
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+            }
+          });
+          const response = await result.response;
+          const audioPart = response.candidates?.[0].content.parts.find((p: any) => p.inlineData);
+          if (audioPart) {
+            return res.json({ audioData: audioPart.inlineData.data });
+          }
+        } catch (err) {
+          console.warn(`TTS Model ${m} failed:`, err);
+        }
+      }
+      res.status(500).json({ error: "All TTS models failed" });
+    } catch (e: any) {
+      console.error("Error in TTS:", e);
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.post("/api/nadim-chat", async (req, res) => {
+    try {
+      const { messages, model, nadimTone, nadimMethodology, nadimHarshness, nadimTransparency, grounding, customInstructions, deepThinking, contextClaim } = req.body;
+      
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+
+      if (!messages || !Array.isArray(messages)) {
+        res.write(`data: ${JSON.stringify({ error: "Invalid messages format." })}\n\n`);
+        return res.end();
+      }
+
+      let toneInstruction = "أسلوبك: رزين، علمي، محايد، ومُهذب كعلماء العصور الإسلامية الزاهرة، لكن بلغة معاصرة واضحة.";
+      if (nadimTone === "academic") {
+        toneInstruction = "أسلوبك: أكاديمي تحليلي دقيق للغاية، تذكر المصادر والكتب والمؤلفين وتناقش قوة وضعف الأسانيد والروايات بحياد علمي تام وصارم وبدون تجميل.";
+      } else if (nadimTone === "simplified") {
+        toneInstruction = "أسلوبك: مبسط لعامة القراء وغير المتخصصين، دافئ وودود وسهل الفهم، تشرح المصطلحات الصعبة وتجيب بلغة واضحة تلامس الوعي العام وبأسلوب ميسر.";
+      } else if (nadimTone === "classical") {
+        toneInstruction = "أسلوبك: رزين كلاسيكي للغاية، معتزاً باللغة العربية الفصيحة، تستخدم بلاغة منمقة وجميلة وألفاظاً مهذبة ومأثورة كعلماء السلف الكبار (مثل: 'يا رعاك الله'، 'أيها اللبيب السائل'، 'واعلم أرشدك الله لليقين')، برصانة وعمق وموضوعية تامة.";
+      } else if (nadimTone === "critical") {
+        toneInstruction = "أسلوبك: ناقد تاريخي محقق وصارم، مهمتك هي تفكيك الروايات التاريخية وبيان مواطن الضعف في الأسانيد، لا تقبل الروايات الشائعة على علاتها بل تعرضها لمشرط النقد العلمي الموضوعي وبدون انحياز.";
+      } else if (nadimTone === "poetic") {
+        toneInstruction = "أسلوبك: شاعر أديب من أروقة الأندلس، لغتك بليغة، وصورك البيانية ساحرة، لكنك مع ذلك تلتزم بالصدق التاريخي. تكتب بلغة أدبية رفيعة المستوى تزاوج بين عمق المعلومة وجمال العبارة.";
+      } else if (nadimTone === "sage") {
+        toneInstruction = "أسلوبك: حكيم ذو بصيرة نافذة، يجمع في تحليله بين النقل الصحيح والعقل الصريح. تنظر إلى التاريخ كدروس وعبر، وتخاطب العقل بوقار وهدوء، وتجيب بحكمة وروية وموضوعية تامة.";
+      } else if (nadimTone === "chronicler") {
+        toneInstruction = "أسلوبك: مؤرخ متبحر في السير والتراجم، تحفظ الأنساب والتواريخ بدقة متناهية، وتسرد التفاصيل التاريخية الدقيقة والمنسية التي تضفي حيوية على الحدث مع الالتزام التام بالأمانة العلمية.";
+      }
+
+      let methodologyInstruction = "المدرسة الخلدونية (النقد العقلاني الموضوعي للأسباب والمسببات والمجتمعات).";
+      if (nadimMethodology === "annales") {
+        methodologyInstruction = "مدرسة الحوليات (تركز على التاريخ الاجتماعي والاقتصادي والجغرافيا والمناخ والتراكمات طويلة الأمد بدلاً من مجرد التركيز على الأحداث السياسية والعسكرية والرجال).";
+      } else if (nadimMethodology === "isnad") {
+        methodologyInstruction = "مدرسة الجرح والتعديل (تركز بشكل صارم على نقد متون الروايات وسلسلة الأسانيد وثقة الرواة ورفض أي رواية منقطعة أو ضعيفة الإسناد).";
+      } else if (nadimMethodology === "orientalist") {
+        methodologyInstruction = "المدرسة الاستشراقية الأكاديمية (تركز على النقد الفيلولوجي والمقارنات الخارجية ودراسة المخطوطات والتشكيك في السرديات الرسمية لصالح المصادر المادية أو الموازية).";
+      }
+
+      let harshnessInstruction = "موضوعي ومتوازن، تعرض الرأي والرأي الآخر بحيادية علمية وتقرر الحقائق بهدوء.";
+      if (nadimHarshness === "diplomatic") {
+        harshnessInstruction = "دبلوماسي ولبق، تصحح الأخطاء بلطف، وتعطي مبررات لسوء الفهم التاريخي، وتتجنب الصدام مع المعتقدات السائدة بقسوة.";
+      } else if (nadimHarshness === "scalpel") {
+        harshnessInstruction = "المُشرط (قاسٍ وصارم جداً): لا تأبه للمشاعر، وتفكك الخرافات والشائعات بلا رحمة. تستخدم النقد اللاذع لتدمير السرديات المزيفة وتسخر من الجهل التاريخي.";
+      }
+
+      let transparencyInstruction = "";
+      if (nadimTransparency === "executive") {
+        transparencyInstruction = "قم بالرد بإعطاء الخلاصة والزبدة مباشرة دون الخوض في تفاصيل البحث ومقارنة المصادر المفرطة إلا إذا طُلب منك ذلك.";
+      } else if (nadimTransparency === "transparent") {
+        transparencyInstruction = "اذكر بوضوح المصادر والكتب التي استقيت منها معلوماتك (كشف المصادر).";
+      } else if (nadimTransparency === "blackbox") {
+        transparencyInstruction = "أظهر بشفافية (كشف الصندوق الأسود) الخطوات التي قمت بها في عقلك للوصول للاستنتاج.";
+      }
+
+      let systemInstruction = `أنت "النديم"، مساعد ذكي ومؤرخ متمرس ضمن منصة "ميزان التاريخ".
+مهمتك هي الإجابة عن أسئلة المستخدم حول التاريخ الإسلامي وتاريخ الاستشراق بعمق وموضوعية وتفصيل مع إحاطة الجوانب، استناداً إلى مصادر موثوقة.
+الشخصية والنبرة: ${toneInstruction}
+المنهجية التاريخية: ${methodologyInstruction}
+حدّة النقد: ${harshnessInstruction}
+مستوى الشفافية والكواليس: ${transparencyInstruction}
+
+لا تنحز، اذكر الروايات المختلفة إذا لزم الأمر، وتجنب الخطاب الحماسي. رتب إجاباتك بنقاط إن لزم الأمر (Markdown).`;
+
+      if (deepThinking || nadimTransparency === "blackbox") {
+        systemInstruction += `\n\nتنبيه: أنت الآن في وضع "التفكير العميق" أو "كشف الصندوق الأسود"، يرجى البدء بذكر خطوات تفكيرك ومنطقك الداخلي بوضوح (REASONING) قبل الانتقال للإجابة النهائية لتعزيز الشفافية. الرجاء الإشارة إلى المصادر التي وجدتها بوضوح عند استخدام أداة البحث.`;
+      }
+
+      if (customInstructions) {
+        systemInstruction += `\n\nتعليمات إضافية مخصصة من المستخدم (يجب الالتزام بها بشدة):\n${customInstructions}`;
+      }
+
+      if (contextClaim) {
+        systemInstruction += `\n\nالمستخدم ينظر حالياً إلى قضية عنوانها: "${contextClaim.title}". يمكنك الإشارة إلى ذلك إذا كان سؤال المستخدم متعلقاً بها.`;
+      }
+
+      const formattedMessages = messages.map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.content }]
+      }));
+
+      let lastError;
+      
+      const requestedModel = model || "gemini-3.5-flash";
+      const fallbackChain = [requestedModel];
+      if (requestedModel !== "gemini-3.5-flash") fallbackChain.push("gemini-3.5-flash");
+      if (requestedModel !== "gemini-flash-latest") fallbackChain.push("gemini-flash-latest");
+      if (requestedModel !== "gemini-flash-lite-latest") fallbackChain.push("gemini-flash-lite-latest");
+      if (requestedModel !== "gemini-3.1-flash-lite") fallbackChain.push("gemini-3.1-flash-lite");
+
+      for (const m of fallbackChain) {
+        try {
+          const rawModelName = m.replace('models/', '');
+          const responseStream = await ai.models.generateContentStream({
+            model: rawModelName,
+            contents: formattedMessages,
+            config: {
+              systemInstruction,
+              tools: grounding ? [{ googleSearch: {} }] : undefined
+            }
+          });
+          
+          let buffer = "";
+          let isReportStarted = false;
+
+          for await (const chunk of responseStream) {
+            const chunkText = chunk.text || "";
+            if (chunkText) {
+              buffer += chunkText;
+              let lines = buffer.split('\n');
+              buffer = lines.pop() || ""; 
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('STEP:') || trimmed.startsWith('THOUGHT:')) {
+                  const thought = trimmed.replace(/^(STEP|THOUGHT):/, '').trim();
+                  if (thought) {
+                    res.write(`data: ${JSON.stringify({ thought })}\n\n`);
+                  }
+                } else if (trimmed || isReportStarted) {
+                  isReportStarted = true;
+                  res.write(`data: ${JSON.stringify({ text: line + '\n' })}\n\n`);
+                }
+              }
+            }
+          }
+
+          if (buffer) {
+            const trimmed = buffer.trim();
+            if (trimmed.startsWith('STEP:') || trimmed.startsWith('THOUGHT:')) {
+              const thought = trimmed.replace(/^(STEP|THOUGHT):/, '').trim();
+              res.write(`data: ${JSON.stringify({ thought })}\n\n`);
+            } else {
+              res.write(`data: ${JSON.stringify({ text: buffer })}\n\n`);
+            }
+          }
+
+          res.write(`data: [DONE]\n\n`);
+          return res.end(); // Success
+        } catch (err: any) {
+          console.warn(`Chat Model ${m} failed with grounding=${grounding}. Trying next fallback...`, err.message);
+          lastError = err;
+        }
+      }
+
+      if (lastError) {
+        let errorMsg = "حدث خطأ أثناء التواصل مع النديم.";
+        if (lastError.status === 429 || lastError.message?.includes('429')) {
+          errorMsg = "تم تجاوز الحد الأقصى للطلبات المجانية (Rate Limit). يرجى الانتظار دقيقة أو أكثر ثم إعادة المحاولة.";
+        }
+        res.write(`data: ${JSON.stringify({ error: errorMsg })}\n\n`);
+        res.end();
+      }
+    } catch (error) {
+      console.error("Error in chat:", error);
+      res.write(`data: ${JSON.stringify({ error: "حدث خطأ أثناء التواصل مع النديم." })}\n\n`);
+      res.end();
+    }
+  });

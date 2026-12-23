@@ -1,0 +1,27 @@
+  app.post("/api/generate-persona", async (req, res) => {
+    try {
+      const { language, methodology, tone, harshness, transparency } = req.body;
+      const prompt = `أنت خبير في هندسة التوجيه (Prompt Engineering) للتطبيقات الذكية.
+نحن نبني مساعداً ذكياً اسمه "النديم" متخصص في التاريخ الإسلامي وتاريخ الاستشراق.
+مهمتك كتابة "تعليمات مخصصة" (System Prompt) لهذا المساعد لكي يلتزم بها.
+
+المتغيرات المطلوبة:
+- النبرة والأسلوب: ${tone}
+- المدرسة التاريخية: ${methodology}
+- حدّة النقد: ${harshness}
+- مستوى الشفافية: ${transparency}
+
+اكتب فقرة توجيهية (تعليمات) واضحة ومباشرة بصيغة المخاطب (مثال: "أنت النديم، مؤرخ فذ..."). 
+يجب أن لا تتجاوز التعليمة 4 إلى 5 أسطر. 
+يجب أن تكون بلغة: ${language === 'en' ? 'الإنجليزية' : language === 'darija' ? 'الدارجة المغربية' : 'العربية الفصحى'}.
+اكتب التعليمة مباشرة بدون مقدمات.`;
+      
+      const model = ai.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const result = await model.generateContent(prompt);
+      const response = await result.response;
+      res.json({ persona: response.text() });
+    } catch (e: any) {
+      console.error("Generate persona error:", e);
+      res.status(500).json({ error: "Failed to generate persona" });
+    }
+  });
